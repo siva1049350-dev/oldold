@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bubble Blaster - Retro Arcade</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --neon-pink: #ff006e;
+            --neon-blue: #00f5ff;
+            --neon-yellow: #ffbe0b;
+            --neon-green: #3aff6e;
+            --neon-purple: #8338ec;
+            --neon-orange: #fb5607;
+            --dark-bg: #0d0221;
+            --darker-bg: #050014;
+        }
+
+        body {
+            font-family: 'Press Start 2P', cursive;
+            background: linear-gradient(135deg, var(--darker-bg) 0%, var(--dark-bg) 50%, #1a0b2e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(255, 0, 110, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(0, 245, 255, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 40% 20%, rgba(131, 56, 236, 0.1) 0%, transparent 50%);
+            animation: float 20s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(-50px, 50px) rotate(10deg); }
+            66% { transform: translate(50px, -30px) rotate(-10deg); }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 20px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, var(--neon-pink), var(--neon-blue), var(--neon-yellow));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(255, 0, 110, 0.5);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            margin: 20px 0;
+            font-size: 0.8rem;
+            color: var(--neon-blue);
+            text-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        .score, .level {
+            padding: 10px 20px;
+            background: rgba(0, 245, 255, 0.1);
+            border: 2px solid var(--neon-blue);
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 245, 255, 0.3);
+        }
+
+        canvas {
+            border: 3px solid var(--neon-pink);
+            border-radius: 15px;
+            box-shadow: 
+                0 0 30px rgba(255, 0, 110, 0.5),
+                0 0 60px rgba(0, 245, 255, 0.3),
+                inset 0 0 30px rgba(0, 0, 0, 0.5);
+            background: rgba(13, 2, 33, 0.8);
+            cursor: crosshair;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.7rem;
+            padding: 12px 24px;
+            background: linear-gradient(135deg, var(--neon-purple), var(--neon-pink));
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(131, 56, 236, 0.5);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        button:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 30px rgba(131, 56, 236, 0.8);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .game-over {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: linear-gradient(135deg, rgba(13, 2, 33, 0.95), rgba(26, 11, 46, 0.95));
+            padding: 40px;
+            border-radius: 20px;
+            border: 3px solid var(--neon-pink);
+            box-shadow: 0 0 50px rgba(255, 0, 110, 0.7);
+            z-index: 1000;
+            transition: transform 0.3s ease;
+            min-width: 300px;
+        }
+
+        .game-over.show {
+            transform: translate(-50%, -50%) scale(1);
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+            25% { transform: translate(-50%, -50%) scale(1) rotate(-5deg); }
+            75% { transform: translate(-50%, -50%) scale(1) rotate(5deg); }
+        }
+
+        .game-over h2 {
+            color: var(--neon-yellow);
+            text-shadow: 0 0 20px var(--neon-yellow);
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        .game-over p {
+            color: var(--neon-blue);
+            margin: 10px 0;
+            font-size: 0.8rem;
+        }
+
+        .instructions {
+            font-family: 'VT323', monospace;
+            font-size: 1.2rem;
+            color: var(--neon-green);
+            margin: 15px 0;
+            text-shadow: 0 0 10px var(--neon-green);
+            line-height: 1.6;
+        }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 1.5rem; }
+            .game-info { font-size: 0.6rem; }
+            button { font-size: 0.6rem; padding: 10px 20px; }
+            canvas { max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚡ BUBBLE BLASTER ⚡</h1>
+        
+        <div class="game-info">
+            <div class="score">SCORE: <span id="score">0</span></div>
+            <div class="level">LEVEL: <span id="level">1</span></div>
+        </div>
+
+        <canvas id="gameCanvas" width="600" height="700"></canvas>
+
+        <div class="instructions">
+            AIM WITH MOUSE • CLICK TO SHOOT<br>
+            MATCH 3+ BUBBLES TO POP
+        </div>
+
+        <div class="controls">
+            <button id="newGame">NEW GAME</button>
+            <button id="pauseBtn">PAUSE</button>
+        </div>
+    </div>
+
+    <div class="game-over" id="gameOver">
+        <h2>GAME OVER!</h2>
+        <p>FINAL SCORE: <span id="finalScore">0</span></p>
+        <p>LEVEL REACHED: <span id="finalLevel">1</span></p>
+        <button id="restartBtn">PLAY AGAIN</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score');
+        const levelEl = document.getElementById('level');
+        const gameOverEl = document.getElementById('gameOver');
+        const finalScoreEl = document.getElementById('finalScore');
+        const finalLevelEl = document.getElementById('finalLevel');
+
+        // Game constants
+        const BUBBLE_RADIUS = 20;
+        const COLS = 14;
+        const ROWS = 10;
+        const SHOOTER_Y = canvas.height - 50;
+        const COLORS = ['#ff006e', '#00f5ff', '#ffbe0b', '#3aff6e', '#8338ec', '#fb5607'];
+
+        // Game state
+        let bubbles = [];
+        let shooter = { x: canvas.width / 2, y: SHOOTER_Y, color: null, angle: -Math.PI / 2 };
+        let currentBubble = { x: shooter.x, y: shooter.y, vx: 0, vy: 0, color: null, active: false };
+        let nextBubbleColor = null;
+        let score = 0;
+        let level = 1;
+        let gameActive = false;
+        let isPaused = false;
+        let animatingBubbles = [];
+
+        // Initialize game
+        function init() {
+            bubbles = [];
+            score = 0;
+            level = 1;
+            gameActive = true;
+            isPaused = false;
+            scoreEl.textContent = score;
+            levelEl.textContent = level;
+            gameOverEl.classList.remove('show');
+            
+            createInitialBubbles();
+            nextBubbleColor = getRandomColor();
+            resetCurrentBubble();
+            gameLoop();
+        }
+
+        function createInitialBubbles() {
+            const rowsToCreate = Math.min(5 + level, ROWS);
+            for (let row = 0; row < rowsToCreate; row++) {
+                for (let col = 0; col < COLS; col++) {
+                    if (row % 2 === 1 && col === COLS - 1) continue;
+                    const x = col * (BUBBLE_RADIUS * 2) + BUBBLE_RADIUS + (row % 2 === 1 ? BUBBLE_RADIUS : 0);
+                    const y = row * (BUBBLE_RADIUS * 1.75) + BUBBLE_RADIUS;
+                    bubbles.push({ x, y, color: getRandomColor(), row, col });
+                }
+            }
+        }
+
+        function getRandomColor() {
+            const availableColors = [...new Set(bubbles.map(b => b.color))];
+            if (availableColors.length > 0 && bubbles.length > 0) {
+                return availableColors[Math.floor(Math.random() * availableColors.length)];
+            }
+            return COLORS[Math.floor(Math.random() * COLORS.length)];
+        }
+
+        function resetCurrentBubble() {
+            currentBubble = {
+                x: shooter.x,
+                y: shooter.y,
+                vx: 0,
+                vy: 0,
+                color: nextBubbleColor,
+                active: false
+            };
+            nextBubbleColor = getRandomColor();
+        }
+
+        function drawBubble(x, y, color, glow = true) {
+            ctx.save();
+            
+            if (glow) {
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = color;
+            }
+            
+            const gradient = ctx.createRadialGradient(x - 5, y - 5, 0, x, y, BUBBLE_RADIUS);
+            gradient.addColorStop(0, lightenColor(color, 40));
+            gradient.addColorStop(1, color);
+            
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(x, y, BUBBLE_RADIUS, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Shine effect
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.beginPath();
+            ctx.arc(x - 7, y - 7, 8, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.restore();
+        }
+
+        function lightenColor(color, percent) {
+            const num = parseInt(color.replace('#', ''), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = Math.min(255, (num >> 16) + amt);
+            const G = Math.min(255, (num >> 8 & 0x00FF) + amt);
+            const B = Math.min(255, (num & 0x0000FF) + amt);
+            return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
+        }
+
+        function drawShooter() {
+            // Shooter base
+            ctx.save();
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = currentBubble.color;
+            ctx.fillStyle = '#1a0b2e';
+            ctx.strokeStyle = currentBubble.color;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(shooter.x, shooter.y, 25, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            // Current bubble
+            drawBubble(shooter.x, shooter.y, currentBubble.color);
+
+            // Aim line
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.moveTo(shooter.x, shooter.y);
+            ctx.lineTo(
+                shooter.x + Math.cos(shooter.angle) * 150,
+                shooter.y + Math.sin(shooter.angle) * 150
+            );
+            ctx.stroke();
+            ctx.restore();
+
+            // Next bubble preview
+            ctx.save();
+            ctx.globalAlpha = 0.6;
+            drawBubble(canvas.width - 60, 60, nextBubbleColor, false);
+            ctx.restore();
+        }
+
+        function shoot() {
+            if (!gameActive || isPaused || currentBubble.active) return;
+
+            const speed = 10;
+            currentBubble.vx = Math.cos(shooter.angle) * speed;
+            currentBubble.vy = Math.sin(shooter.angle) * speed;
+            currentBubble.active = true;
+        }
+
+        function updateCurrentBubble() {
+            if (!currentBubble.active) return;
+
+            currentBubble.x += currentBubble.vx;
+            currentBubble.y += currentBubble.vy;
+
+            // Wall collision
+            if (currentBubble.x - BUBBLE_RADIUS <= 0 || currentBubble.x + BUBBLE_RADIUS >= canvas.width) {
+                currentBubble.vx *= -1;
+                currentBubble.x = Math.max(BUBBLE_RADIUS, Math.min(canvas.width - BUBBLE_RADIUS, currentBubble.x));
+            }
+
+            // Check collision with existing bubbles
+            for (let bubble of bubbles) {
+                const dx = currentBubble.x - bubble.x;
+                const dy = currentBubble.y - bubble.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance < BUBBLE_RADIUS * 2) {
+                    snapBubble();
+                    return;
+                }
+            }
+
+            // Top collision
+            if (currentBubble.y - BUBBLE_RADIUS <= 0) {
+                snapBubble();
+            }
+        }
+
+        function snapBubble() {
+            const col = Math.round((currentBubble.x - BUBBLE_RADIUS) / (BUBBLE_RADIUS * 2));
+            let row = Math.round((currentBubble.y - BUBBLE_RADIUS) / (BUBBLE_RADIUS * 1.75));
+            
+            const offset = row % 2 === 1 ? BUBBLE_RADIUS : 0;
+            const x = col * (BUBBLE_RADIUS * 2) + BUBBLE_RADIUS + offset;
+            const y = row * (BUBBLE_RADIUS * 1.75) + BUBBLE_RADIUS;
+
+            const newBubble = { x, y, color: currentBubble.color, row, col };
+            bubbles.push(newBubble);
+
+            checkMatches(newBubble);
+            checkFloating();
+            checkGameOver();
+            
+            resetCurrentBubble();
+        }
+
+        function checkMatches(bubble) {
+            const matches = [bubble];
+            const checked = new Set([bubbles.indexOf(bubble)]);
+            const toCheck = [bubble];
+
+            while (toCheck.length > 0) {
+                const current = toCheck.pop();
+                const neighbors = getNeighbors(current);
+
+                for (let neighbor of neighbors) {
+                    const index = bubbles.indexOf(neighbor);
+                    if (!checked.has(index) && neighbor.color === bubble.color) {
+                        checked.add(index);
+                        matches.push(neighbor);
+                        toCheck.push(neighbor);
+                    }
+                }
+            }
+
+            if (matches.length >= 3) {
+                // Animate popping
+                matches.forEach(b => {
+                    animatingBubbles.push({ ...b, scale: 1, alpha: 1 });
+                });
+
+                bubbles = bubbles.filter(b => !matches.includes(b));
+                score += matches.length * 10 * level;
+                scoreEl.textContent = score;
+
+                // Level up
+                if (bubbles.length === 0) {
+                    level++;
+                    levelEl.textContent = level;
+                    setTimeout(() => {
+                        createInitialBubbles();
+                    }, 500);
+                }
+            }
+        }
+
+        function getNeighbors(bubble) {
+            const neighbors = [];
+            const isOddRow = bubble.row % 2 === 1;
+
+            const offsets = isOddRow ? 
+                [[1, 0], [-1, 0], [0, -1], [1, -1], [0, 1], [1, 1]] :
+                [[1, 0], [-1, 0], [-1, -1], [0, -1], [-1, 1], [0, 1]];
+
+            for (let [dc, dr] of offsets) {
+                const newRow = bubble.row + dr;
+                const newCol = bubble.col + dc;
+                const neighbor = bubbles.find(b => b.row === newRow && b.col === newCol);
+                if (neighbor) neighbors.push(neighbor);
+            }
+
+            return neighbors;
+        }
+
+        function checkFloating() {
+            const connected = new Set();
+            const toCheck = bubbles.filter(b => b.row === 0);
+            
+            toCheck.forEach(b => connected.add(b));
+
+            while (toCheck.length > 0) {
+                const current = toCheck.pop();
+                const neighbors = getNeighbors(current);
+
+                for (let neighbor of neighbors) {
+                    if (!connected.has(neighbor)) {
+                        connected.add(neighbor);
+                        toCheck.push(neighbor);
+                    }
+                }
+            }
+
+            const floating = bubbles.filter(b => !connected.has(b));
+            if (floating.length > 0) {
+                floating.forEach(b => {
+                    animatingBubbles.push({ ...b, scale: 1, alpha: 1, falling: true, vy: 0 });
+                });
+                bubbles = bubbles.filter(b => connected.has(b));
+                score += floating.length * 20 * level;
+                scoreEl.textContent = score;
+            }
+        }
+
+        function checkGameOver() {
+            const lowestBubble = Math.max(...bubbles.map(b => b.y), 0);
+            if (lowestBubble > canvas.height - 150) {
+                gameActive = false;
+                finalScoreEl.textContent = score;
+                finalLevelEl.textContent = level;
+                gameOverEl.classList.add('show');
+            }
+        }
+
+        function updateAnimations() {
+            animatingBubbles = animatingBubbles.filter(b => {
+                if (b.falling) {
+                    b.y += b.vy;
+                    b.vy += 0.5;
+                    b.alpha -= 0.02;
+                    return b.y < canvas.height && b.alpha > 0;
+                } else {
+                    b.scale += 0.1;
+                    b.alpha -= 0.1;
+                    return b.alpha > 0;
+                }
+            });
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw grid bubbles
+            bubbles.forEach(bubble => drawBubble(bubble.x, bubble.y, bubble.color));
+
+            // Draw animating bubbles
+            animatingBubbles.forEach(bubble => {
+                ctx.save();
+                ctx.globalAlpha = bubble.alpha;
+                if (bubble.falling) {
+                    drawBubble(bubble.x, bubble.y, bubble.color);
+                } else {
+                    ctx.translate(bubble.x, bubble.y);
+                    ctx.scale(bubble.scale, bubble.scale);
+                    drawBubble(0, 0, bubble.color, false);
+                }
+                ctx.restore();
+            });
+
+            // Draw current bubble
+            if (currentBubble.active) {
+                drawBubble(currentBubble.x, currentBubble.y, currentBubble.color);
+            }
+
+            // Draw shooter
+            drawShooter();
+        }
+
+        function gameLoop() {
+            if (!gameActive) return;
+            if (!isPaused) {
+                updateCurrentBubble();
+                updateAnimations();
+            }
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Event listeners
+        canvas.addEventListener('mousemove', (e) => {
+            if (!gameActive || isPaused) return;
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+            shooter.angle = Math.atan2(mouseY - shooter.y, mouseX - shooter.x);
+            shooter.angle = Math.max(-Math.PI + 0.1, Math.min(-0.1, shooter.angle));
+        });
+
+        canvas.addEventListener('click', shoot);
+
+        document.getElementById('newGame').addEventListener('click', init);
+        document.getElementById('restartBtn').addEventListener('click', init);
+        
+        document.getElementById('pauseBtn').addEventListener('click', () => {
+            if (!gameActive) return;
+            isPaused = !isPaused;
+            document.getElementById('pauseBtn').textContent = isPaused ? 'RESUME' : 'PAUSE';
+        });
+
+        // Start game
+        init();
+    </script>
+</body>
+</html>
